@@ -179,8 +179,17 @@ func runPrinter(inputName, outputName string, input InputConfig,
 	if output.Mode == "local" {
 		log.Printf("INFO:  [%s] Will create PDFs in directory `%s`",
 			inputName, output.OutputDir)
-		// Set up our output handler
+		// get a detailed Profile
 		profile, err = vprinter.MakeProfileFromName(output.ProfileName, output.font, 11.4)
+		if err != nil {
+			log.Printf("ERROR: [%s] %v", inputName, err)
+			return
+		}
+		// fill in optional fields
+		lpi := getOptionalInt(output.LPI, 6)
+		log.Printf("INFO:  [%s] LPI = `%d`", inputName, lpi)
+		vprinter.SetLPI(profile, lpi)
+		// Set up our output handler
 		handler, err = newPDFOutputHandler(output.OutputDir, *profile,
 			output.font, inputName)
 		if err != nil {
@@ -336,4 +345,11 @@ func startupMessage() {
 	fmt.Fprintln(os.Stderr, "  (or later) license; see COPYING for details.")
 	fmt.Fprintln(os.Stderr)
 	fmt.Fprintf(os.Stderr, "Version %s\n\n", version)
+}
+
+func getOptionalInt(ip *int, def int) int {
+	if ip == nil {
+		return def
+	}
+	return *ip
 }

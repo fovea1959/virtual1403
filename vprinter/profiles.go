@@ -45,6 +45,7 @@ type Profile struct {
 	drawBG     bool
 	dark       ColorRGB
 	light      ColorRGB
+	lpi        int
 }
 
 // VintageMono use font size 11.4; worn use 10
@@ -58,6 +59,7 @@ func MakeProfileFromParameters(font []byte, fontsize float64, skipLines int, for
 		drawBG:     drawBG,
 		dark:       dark,
 		light:      light,
+		lpi:        6,
 	}
 	return p, nil
 }
@@ -131,4 +133,8 @@ func MakeProfileFromName(profileName string, fontOverride []byte,
 		// default is the same as default-green
 		return MakeProfileFromParameters(tempFont, tempSize, 5, true, true, DarkGreen, LightGreen)
 	}
+}
+
+func SetLPI(profile *Profile, lpi int) {
+	profile.lpi = lpi
 }

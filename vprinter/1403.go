@@ -26,7 +26,7 @@ import (
 	"github.com/jung-kurt/gofpdf"
 )
 
-const maxLinesPerPage = 66
+// const maxLinesPerPage = 66
 const maxLineCharacters = 132
 
 // our implementation of the Job interface simulating an IBM 1403 printer.
@@ -38,6 +38,8 @@ type virtual1403 struct {
 	leftMargin       float64
 	overstrikeOffset float64
 	background       gofpdf.Template
+	maxLinesPerPage  int
+	pointsPerLine    float64
 }
 
 // Page size
@@ -47,8 +49,10 @@ const (
 )
 
 func New1403(profile Profile) (Job, error) {
-
 	j := &virtual1403{profile: profile}
+
+	j.pointsPerLine = 72.0 / float64(profile.lpi)
+	j.maxLinesPerPage = 11 * profile.lpi
 
 	j.pdf = gofpdf.NewCustom(&gofpdf.InitType{
 		UnitStr: "pt",
@@ -83,7 +87,7 @@ func New1403(profile Profile) (Job, error) {
 }
 
 func (job *virtual1403) AddLine(s string, linefeed bool) int {
-	if job.curLine >= maxLinesPerPage {
+	if job.curLine >= job.maxLinesPerPage {
 		job.NewPage()
 	}
 	s = trimToRuneLen(s, maxLineCharacters)
@@ -92,8 +96,8 @@ func (job *virtual1403) AddLine(s string, linefeed bool) int {
 		s = strings.ToUpper(s)
 	}
 	job.pdf.SetXY(job.leftMargin+job.overstrikeOffset,
-		float64(job.curLine*12)+.25)
-	job.pdf.CellFormat(0, 12, s, "", 0, "LM", false, 0, "")
+		float64(job.curLine)*job.pointsPerLine+.25)
+	job.pdf.CellFormat(0, job.pointsPerLine, s, "", 0, "LM", false, 0, "")
 	if linefeed {
 		job.curLine++
 		job.overstrikeOffset = 0

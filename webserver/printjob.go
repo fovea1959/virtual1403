@@ -47,63 +47,83 @@ import (
 //
 // Request requirements:
 //
-// 1. The HTTP method must be POST.
-// 2. The request must be authenticated with a user's API key as a bearer
-//    token. That is, the request must contain the header:
-//    Authorization: Bearer <api key>
-// 3. The Content-Type header value must be "text/x-print-job".
-// 4. The request body must be compressed using the zstd compression
-//    algorithm.
-// 5. The Content-Encoding header value must be "zstd".
-// 6. An optional query parameter named "profile" selects the font and paper
-//    style. No profile parameter, or an unknown value, will result in the
-//    default profile. Profile names are *not* case-sensitive.
+//  1. The HTTP method must be POST.
+//  2. The request must be authenticated with a user's API key as a bearer
+//     token. That is, the request must contain the header:
+//     Authorization: Bearer <api key>
+//  3. The Content-Type header value must be "text/x-print-job".
+//  4. The request body must be compressed using the zstd compression
+//     algorithm.
+//  5. The Content-Encoding header value must be "zstd".
+//  6. An optional query parameter named "profile" selects the font and paper
+//     style. No profile parameter, or an unknown value, will result in the
+//     default profile. Profile names are *not* case-sensitive.
 //
 // Print directives:
 //
 // The (decompressed) request body may contain the following print directives:
 //
 // L:[line data]  - One line of text to print, after which the next line will
-//                  print on the next line on the page. <line data> must be a
-//                  valid UTF-8 string, and will be trimmed to 132 characters.
-//                  <line data> may be empty, in which case a blank line will
-//                  be printed.
+//
+//	print on the next line on the page. <line data> must be a
+//	valid UTF-8 string, and will be trimmed to 132 characters.
+//	<line data> may be empty, in which case a blank line will
+//	be printed.
+//
 // O:[line data]  - One line of text to print, after which the "virtual
-//                  carriage" will return to the beginning of the line but NOT
-//                  advance to the next line. That is, this is "overstrikable"
-//                  text, so the *next* O: or L: directive will print the text
-//                  over top of *this* text. Otherwise, this behaves like L:
-//                  directives.
+//
+//	carriage" will return to the beginning of the line but NOT
+//	advance to the next line. That is, this is "overstrikable"
+//	text, so the *next* O: or L: directive will print the text
+//	over top of *this* text. Otherwise, this behaves like L:
+//	directives.
+//
 // P:               Page break. This will advance the virtual printer to the
-//                  next page. Any data on a P: directive is ignored.
+//
+//	next page. Any data on a P: directive is ignored.
+//
 // J:[job data]   - Job data. This optional component may contain a string up
-//                  to 25 characters long, containing the characters
-//                  [a-zA-Z0-9_] with an identifier for the job that may be
-//                  included in the generated filename. If there are multiple
-//                  J: directives, only the last one is used.
+//
+//	to 25 characters long, containing the characters
+//	[a-zA-Z0-9_] with an identifier for the job that may be
+//	included in the generated filename. If there are multiple
+//	J: directives, only the last one is used.
 //
 // Responses:
 //
 // 200 - OK
-//       The request was processed successfully and the PDF of the print job
-//       has been sent to the user.
+//
+//	The request was processed successfully and the PDF of the print job
+//	has been sent to the user.
+//
 // 400 - Bad Request
-//       The server was unable to process the request body due to invalid
-//       print directives (unknown directive or invalid UTF-8 string) or error
-//       during zstd decompression.
+//
+//	The server was unable to process the request body due to invalid
+//	print directives (unknown directive or invalid UTF-8 string) or error
+//	during zstd decompression.
+//
 // 401 - Unauthorized
-//       Either the Authorization header is missing from the request, or the
-//       supplied API key is invalid.
+//
+//	Either the Authorization header is missing from the request, or the
+//	supplied API key is invalid.
+//
 // 405 - Method Not Allowed
-//       Returned when the HTTP request method is not POST.
+//
+//	Returned when the HTTP request method is not POST.
+//
 // 415 - Unsupported Media Type
-//       Returned when Content-Type is not text/x-print-job or
-//       Content-Encoding is not zstd.
+//
+//	Returned when Content-Type is not text/x-print-job or
+//	Content-Encoding is not zstd.
+//
 // 429 - Too Many Requests
-//       The user has exceeded their quota of print jobs in a period of time.
+//
+//	The user has exceeded their quota of print jobs in a period of time.
+//
 // 500 - Internal Server Error
-//       The virtual 1403 printer experienced a paper jam and is awaiting
-//       operator intervention.
+//
+//	The virtual 1403 printer experienced a paper jam and is awaiting
+//	operator intervention.
 func (a *application) printjob(w http.ResponseWriter, r *http.Request) {
 	// We only accept POST requests.
 	if r.Method != http.MethodPost {
@@ -192,7 +212,8 @@ func (a *application) printjob(w http.ResponseWriter, r *http.Request) {
 	// Create our virtual printer.
 	profileName := r.URL.Query().Get("profile")
 	log.Printf("INFO:  requested profile: %s", profileName)
-	job, err := vprinter.NewProfile(profileName, a.font, 11.4)
+	profile, err := vprinter.MakeProfileFromName(profileName, a.font, 11.4)
+	job, err := vprinter.New1403(*profile)
 	if err != nil {
 		log.Printf("ERROR: couldn't create virtual printer: %v", err)
 		http.Error(w, err.Error(), http.StatusInternalServerError)

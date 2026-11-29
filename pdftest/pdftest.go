@@ -13,8 +13,12 @@ func main() {
 	if err != nil {
 		panic(err)
 	}
-	printer, err := vprinter.New1403(font, 10, 5, true, false,
+	profile, err := vprinter.MakeProfileFromParameters(font, 10, 5, true, false,
 		vprinter.DarkGreen, vprinter.LightGreen)
+	if err != nil {
+		panic(err)
+	}
+	printer, err := vprinter.New1403(*profile)
 	if err != nil {
 		panic(err)
 	}

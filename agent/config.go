@@ -34,6 +34,7 @@ type OutputConfig struct {
 	OutputDir      string `yaml:"output_directory"`
 	FontFile       string `yaml:"font_file"`
 	ProfileName    string `yaml:"profile"`
+	LPI            *int   `yaml:"LPI"`
 	font           []byte
 }
 
