@@ -35,8 +35,35 @@ var defaultFont []byte
 //go:embed IBM140310Pitch-Regular-MRW.ttf
 var wornFont []byte
 
-func NewProfile(profile string, fontOverride []byte,
-	sizeOverride float64) (Job, error) {
+type ColorRGB struct{ R, G, B int }
+
+type Profile struct {
+	font       []byte
+	fontSize   float64
+	skipLines  int
+	forceUpper bool
+	drawBG     bool
+	dark       ColorRGB
+	light      ColorRGB
+}
+
+// VintageMono use font size 11.4; worn use 10
+func MakeProfileFromParameters(font []byte, fontsize float64, skipLines int, forceUpper,
+	drawBG bool, dark ColorRGB, light ColorRGB) (*Profile, error) {
+	p := &Profile{
+		font:       font,
+		fontSize:   fontsize,
+		skipLines:  skipLines,
+		forceUpper: forceUpper,
+		drawBG:     drawBG,
+		dark:       dark,
+		light:      light,
+	}
+	return p, nil
+}
+
+func MakeProfileFromName(profileName string, fontOverride []byte,
+	sizeOverride float64) (*Profile, error) {
 
 	// Some profiles use the proprietary 1403 Vintage Mono font that we can't
 	// ship with the code. If the installation doesn't have that font (or
@@ -51,45 +78,57 @@ func NewProfile(profile string, fontOverride []byte,
 		tempSize = sizeOverride
 	}
 
-	switch strings.ToLower(profile) {
+	switch strings.ToLower(profileName) {
 	case "default-green":
-		return New1403(tempFont, tempSize, 5, true, true, DarkGreen, LightGreen)
+		return MakeProfileFromParameters(tempFont, tempSize, 5, true, true, DarkGreen, LightGreen)
 	case "default-green-noskip":
-		return New1403(tempFont, tempSize, 0, true, true, DarkGreen, LightGreen)
+		return MakeProfileFromParameters(tempFont, tempSize, 0, true, true, DarkGreen, LightGreen)
 	case "default-blue":
-		return New1403(tempFont, tempSize, 5, true, true, DarkBlue, LightBlue)
+		return MakeProfileFromParameters(tempFont, tempSize, 5, true, true, DarkBlue, LightBlue)
 	case "default-blue-noskip":
-		return New1403(tempFont, tempSize, 0, true, true, DarkBlue, LightBlue)
+		return MakeProfileFromParameters(tempFont, tempSize, 0, true, true, DarkBlue, LightBlue)
 	case "default-plain":
-		return New1403(tempFont, tempSize, 5, true, false, ColorRGB{}, ColorRGB{})
+		return MakeProfileFromParameters(tempFont, tempSize, 5, true, false, ColorRGB{}, ColorRGB{})
 	case "default-plain-noskip":
-		return New1403(tempFont, tempSize, 0, true, false, ColorRGB{}, ColorRGB{})
+		return MakeProfileFromParameters(tempFont, tempSize, 0, true, false, ColorRGB{}, ColorRGB{})
+	case "custom-green":
+		return MakeProfileFromParameters(tempFont, tempSize, 5, false, true, DarkGreen, LightGreen)
+	case "custom-green-noskip":
+		return MakeProfileFromParameters(tempFont, tempSize, 0, false, true, DarkGreen, LightGreen)
+	case "custom-blue":
+		return MakeProfileFromParameters(tempFont, tempSize, 5, false, true, DarkBlue, LightBlue)
+	case "custom-blue-noskip":
+		return MakeProfileFromParameters(tempFont, tempSize, 0, false, true, DarkBlue, LightBlue)
+	case "custom-plain":
+		return MakeProfileFromParameters(tempFont, tempSize, 5, false, false, ColorRGB{}, ColorRGB{})
+	case "custom-plain-noskip":
+		return MakeProfileFromParameters(tempFont, tempSize, 0, false, false, ColorRGB{}, ColorRGB{})
 	case "retro-green":
-		return New1403(wornFont, 10, 5, true, true, DarkGreen, LightGreen)
+		return MakeProfileFromParameters(wornFont, 10, 5, true, true, DarkGreen, LightGreen)
 	case "retro-green-noskip":
-		return New1403(wornFont, 10, 0, true, true, DarkGreen, LightGreen)
+		return MakeProfileFromParameters(wornFont, 10, 0, true, true, DarkGreen, LightGreen)
 	case "retro-blue":
-		return New1403(wornFont, 10, 5, true, true, DarkBlue, LightBlue)
+		return MakeProfileFromParameters(wornFont, 10, 5, true, true, DarkBlue, LightBlue)
 	case "retro-blue-noskip":
-		return New1403(wornFont, 10, 0, true, true, DarkBlue, LightBlue)
+		return MakeProfileFromParameters(wornFont, 10, 0, true, true, DarkBlue, LightBlue)
 	case "retro-plain":
-		return New1403(wornFont, 10, 5, true, false, ColorRGB{}, ColorRGB{})
+		return MakeProfileFromParameters(wornFont, 10, 5, true, false, ColorRGB{}, ColorRGB{})
 	case "retro-plain-noskip":
-		return New1403(wornFont, 10, 0, true, false, ColorRGB{}, ColorRGB{})
+		return MakeProfileFromParameters(wornFont, 10, 0, true, false, ColorRGB{}, ColorRGB{})
 	case "modern-green":
-		return New1403(defaultFont, 11.4, 5, false, true, DarkGreen, LightGreen)
+		return MakeProfileFromParameters(defaultFont, 11.4, 5, false, true, DarkGreen, LightGreen)
 	case "modern-green-noskip":
-		return New1403(defaultFont, 11.4, 0, false, true, DarkGreen, LightGreen)
+		return MakeProfileFromParameters(defaultFont, 11.4, 0, false, true, DarkGreen, LightGreen)
 	case "modern-blue":
-		return New1403(defaultFont, 11.4, 5, false, true, DarkBlue, LightBlue)
+		return MakeProfileFromParameters(defaultFont, 11.4, 5, false, true, DarkBlue, LightBlue)
 	case "modern-blue-noskip":
-		return New1403(defaultFont, 11.4, 0, false, true, DarkBlue, LightBlue)
+		return MakeProfileFromParameters(defaultFont, 11.4, 0, false, true, DarkBlue, LightBlue)
 	case "modern-plain":
-		return New1403(defaultFont, 11.4, 5, false, false, ColorRGB{}, ColorRGB{})
+		return MakeProfileFromParameters(defaultFont, 11.4, 5, false, false, ColorRGB{}, ColorRGB{})
 	case "modern-plain-noskip":
-		return New1403(defaultFont, 11.4, 0, false, false, ColorRGB{}, ColorRGB{})
+		return MakeProfileFromParameters(defaultFont, 11.4, 0, false, false, ColorRGB{}, ColorRGB{})
 	default:
 		// default is the same as default-green
-		return New1403(tempFont, tempSize, 5, true, true, DarkGreen, LightGreen)
+		return MakeProfileFromParameters(tempFont, tempSize, 5, true, true, DarkGreen, LightGreen)
 	}
 }

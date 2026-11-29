@@ -172,6 +172,7 @@ func runPrinter(inputName, outputName string, input InputConfig,
 	defer wg.Done()
 	var handler scanner.PrinterHandler
 	var err error
+	var profile *vprinter.Profile
 
 	log.Printf("INFO:  starting input/output pair [%s]/[%s]",
 		inputName, outputName)
@@ -179,7 +180,8 @@ func runPrinter(inputName, outputName string, input InputConfig,
 		log.Printf("INFO:  [%s] Will create PDFs in directory `%s`",
 			inputName, output.OutputDir)
 		// Set up our output handler
-		handler, err = newPDFOutputHandler(output.OutputDir, output.Profile,
+		profile, err = vprinter.MakeProfileFromName(output.ProfileName, output.font, 11.4)
+		handler, err = newPDFOutputHandler(output.OutputDir, *profile,
 			output.font, inputName)
 		if err != nil {
 			log.Printf("ERROR: [%s] %v", inputName, err)
@@ -189,7 +191,7 @@ func runPrinter(inputName, outputName string, input InputConfig,
 		log.Printf("INFO:  [%s] will use online print API at `%s`",
 			inputName, output.ServiceAddress)
 		handler = newOnlineOutputHandler(output.ServiceAddress, output.APIKey,
-			output.Profile, inputName)
+			output.ProfileName, inputName)
 	}
 
 	// Hercules sometimes closes connections on the printer socket device even
@@ -236,12 +238,14 @@ func runFilePrinter(output OutputConfig, filename string) {
 
 	var handler scanner.PrinterHandler
 	var err error
+	var profile *vprinter.Profile
 
 	if output.Mode == "local" {
 		log.Printf("INFO:  Will create PDF in directory `%s`",
 			output.OutputDir)
 		// Set up our output handler
-		handler, err = newPDFOutputHandler(output.OutputDir, output.Profile,
+		profile, err = vprinter.MakeProfileFromName(output.ProfileName, output.font, 11.4)
+		handler, err = newPDFOutputHandler(output.OutputDir, *profile,
 			output.font, "fileReader")
 		if err != nil {
 			log.Printf("ERROR: %v", err)
@@ -251,7 +255,7 @@ func runFilePrinter(output OutputConfig, filename string) {
 		log.Printf("INFO:  will use online print API at `%s`",
 			output.ServiceAddress)
 		handler = newOnlineOutputHandler(output.ServiceAddress, output.APIKey,
-			output.Profile, "fileReader")
+			output.ProfileName, "fileReader")
 	}
 	if *useCDC {
 		err = scanner.ScanCDCUTF8Single(r, jobname, handler, *trace)

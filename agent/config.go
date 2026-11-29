@@ -33,7 +33,7 @@ type OutputConfig struct {
 	APIKey         string `yaml:"access_key"`
 	OutputDir      string `yaml:"output_directory"`
 	FontFile       string `yaml:"font_file"`
-	Profile        string `yaml:"profile"`
+	ProfileName    string `yaml:"profile"`
 	font           []byte
 }
 
