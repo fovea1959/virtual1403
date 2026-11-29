@@ -40,6 +40,7 @@ type scanner struct {
 	newjob   bool
 	trace    bool
 	tag      string
+	xlate    TranslationTable
 }
 
 const defaultJobTimeout = 500 * time.Millisecond
@@ -51,8 +52,8 @@ const defaultJobTimeout = 500 * time.Millisecond
 //
 // This function exists for backwards-compatibility and just calls
 // ScanWithLogTag with the tag "default"
-func Scan(conn net.Conn, handler PrinterHandler, trace bool) error {
-	return ScanWithLogTag(conn, handler, trace, "default", defaultJobTimeout)
+func Scan(conn net.Conn, handler PrinterHandler, trace bool, translationTable TranslationTable) error {
+	return ScanWithLogTag(conn, handler, trace, "default", defaultJobTimeout, translationTable)
 }
 
 // Scan will read from a net.Conn, conn, which should be sent data from
@@ -60,7 +61,7 @@ func Scan(conn net.Conn, handler PrinterHandler, trace bool) error {
 // if necessary) and page breaks and identify the end of jobs in the printer
 // data stream.
 func ScanWithLogTag(conn net.Conn, handler PrinterHandler, trace bool,
-	tag string, jobTimeout time.Duration) error {
+	tag string, jobTimeout time.Duration, translationTable TranslationTable) error {
 
 	var s scanner
 	s.conn = conn
@@ -69,6 +70,7 @@ func ScanWithLogTag(conn net.Conn, handler PrinterHandler, trace bool,
 	s.newjob = true
 	s.trace = trace
 	s.tag = tag
+	s.xlate = translationTable
 
 	nextByte := make([]byte, 1)
 	for {
@@ -125,26 +127,15 @@ func (s *scanner) emitLine(linefeed bool) {
 	// https://github.com/SDL-Hercules-390/hyperion/blob/master/codepage.c#L99
 	utf8runes := make([]rune, 0, len(s.curline))
 	for i := 0; i < s.pos; i++ {
-		var r rune
-		switch s.curline[i] {
-		case 0x5e:
-			r = '¬'
-		case 0xa6:
-			r = '¦'
-		case 0xd6:
-			r = '¢'
-		case 0xd7:
-			r = '|'
-		case 0x9b:
-			r = '^'
-		case 0x9f:
-			r = '©'
-		default:
-			if s.curline[i] > 0x7F {
-				log.Printf(
-					"WARN:  [%s] got character %02x, need to add mapping\n",
-					s.tag, s.curline[i])
-			}
+		r, ok := s.xlate[s.curline[i]]
+		if !ok {
+			/*
+				if s.curline[i] > 0x7F {
+					log.Printf(
+						"WARN:  [%s] got character %02x, need to add mapping\n",
+						s.tag, s.curline[i])
+				}
+			*/
 			r = rune(s.curline[i])
 		}
 		utf8runes = append(utf8runes, r)

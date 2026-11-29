@@ -186,9 +186,12 @@ func runPrinter(inputName, outputName string, input InputConfig,
 			return
 		}
 		// fill in optional fields
-		lpi := getOptionalInt(output.LPI, 6)
-		log.Printf("INFO:  [%s] LPI = `%d`", inputName, lpi)
-		vprinter.SetLPI(profile, lpi)
+		if output.LPI == nil {
+			vprinter.SetLPI(profile, 6)
+		} else {
+			log.Printf("INFO:  [%s] LPI = `%d`", inputName, *output.LPI)
+			vprinter.SetLPI(profile, *output.LPI)
+		}
 		// Set up our output handler
 		handler, err = newPDFOutputHandler(output.OutputDir, *profile,
 			output.font, inputName)
@@ -211,8 +214,20 @@ func runPrinter(inputName, outputName string, input InputConfig,
 	// Hercules, we want the agent to automatically re-connect. So, we just
 	// loop forever with a 10 second pause between connection failures or
 	// disconnects.
+	translationTableName := ""
+	if output.TranslationTableName != nil {
+		translationTableName = *output.TranslationTableName
+	}
+	translationTable, err := scanner.MakeAndPopulateTranslationTable(translationTableName)
+	if err == nil {
+		log.Printf("INFO:  [%s] Translation table name = `%s`", inputName, translationTableName)
+	} else {
+		log.Printf("WARN:  [%s] Has bad translation table name `%s`, using default",
+			outputName, translationTableName)
+	}
+
 	for {
-		handleHercules(input.HerculesAddress, handler, inputName)
+		handleHercules(input.HerculesAddress, handler, inputName, translationTable)
 		log.Printf("INFO:  [%s] Re-trying Hercules connection in 10 seconds...",
 			inputName)
 		time.Sleep(10 * time.Second)
@@ -279,7 +294,7 @@ func runFilePrinter(output OutputConfig, filename string) {
 }
 
 func handleHercules(address string, handler scanner.PrinterHandler,
-	inputName string) {
+	inputName string, translationTable scanner.TranslationTable) {
 	log.Printf("INFO:  [%s] Connecting to Hercules on %s...", inputName,
 		address)
 	conn, err := net.Dial("tcp", address)
@@ -291,7 +306,7 @@ func handleHercules(address string, handler scanner.PrinterHandler,
 	log.Printf("INFO:  [%s] Connection successful.", inputName)
 
 	err = scanner.ScanWithLogTag(conn, handler, *trace, inputName,
-		time.Duration(*jobTimeout)*time.Millisecond)
+		time.Duration(*jobTimeout)*time.Millisecond, translationTable)
 	if err == io.EOF {
 		// we're done!
 		log.Printf("WARN:  [%s] Hercules disconnected.", inputName)
@@ -345,11 +360,4 @@ func startupMessage() {
 	fmt.Fprintln(os.Stderr, "  (or later) license; see COPYING for details.")
 	fmt.Fprintln(os.Stderr)
 	fmt.Fprintf(os.Stderr, "Version %s\n\n", version)
-}
-
-func getOptionalInt(ip *int, def int) int {
-	if ip == nil {
-		return def
-	}
-	return *ip
 }

@@ -28,14 +28,15 @@ import (
 )
 
 type OutputConfig struct {
-	Mode           string `yaml:"mode"`
-	ServiceAddress string `yaml:"service_address"`
-	APIKey         string `yaml:"access_key"`
-	OutputDir      string `yaml:"output_directory"`
-	FontFile       string `yaml:"font_file"`
-	ProfileName    string `yaml:"profile"`
-	LPI            *int   `yaml:"LPI"`
-	font           []byte
+	Mode                 string  `yaml:"mode"`
+	ServiceAddress       string  `yaml:"service_address"`
+	APIKey               string  `yaml:"access_key"`
+	OutputDir            string  `yaml:"output_directory"`
+	FontFile             string  `yaml:"font_file"`
+	ProfileName          string  `yaml:"profile"`
+	LPI                  *int    `yaml:"LPI"`
+	TranslationTableName *string `yaml:"translation_table"`
+	font                 []byte
 }
 
 type InputConfig struct {
